@@ -27,6 +27,9 @@ use crate::util::json::Merge;
 use crate::util::path::LanguageCodeExtraction;
 use crate::util::tim_client::{ItemType, TimClient, TimClientBuilder, TimClientErrors};
 
+#[cfg(test)]
+mod tests;
+
 #[derive(Debug, Args)]
 pub struct SyncOpts {
     #[arg(default_value = "default")]

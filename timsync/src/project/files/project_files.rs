@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 
 use crate::processing::processors::FileProcessorType;
 use crate::project::files::css_file::CSSFile;
+use crate::project::files::html_file::HtmlFile;
 use crate::project::files::markdown_file::MarkdownFile;
 use crate::project::files::yaml_file::YAMLFile;
 use crate::util::path::{FullExtension, LanguageCodeExtraction};
@@ -18,6 +19,8 @@ use crate::util::path::{FullExtension, LanguageCodeExtraction};
 pub enum ProjectFile {
     /// Markdown file.
     Markdown(MarkdownFile),
+    /// HTML document with optional YAML metadata in a leading comment.
+    Html(HtmlFile),
     /// YAML file.
     YAML(YAMLFile),
     /// CSS file.
@@ -38,6 +41,7 @@ impl TryFrom<PathBuf> for ProjectFile {
 
         match ext {
             "md" | "markdown" => Ok(MarkdownFile::new(path, lang_code).into()),
+            "html" | "htm" => Ok(HtmlFile::new(path, lang_code).into()),
             "scss" | "css" => Ok(CSSFile::new(path, lang_code).into()),
             "task.yaml" | "task.yml" => {
                 Ok(YAMLFile::new(path, FileProcessorType::TaskPlugin, lang_code).into())

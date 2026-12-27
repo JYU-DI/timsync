@@ -35,9 +35,7 @@ To get started:
 
    After this, you should see a `.timsync` folder with an appropriate `.gitignore` file created in the folder.
 
-4. Create and edit markdown files.
-
-   **NOTE:** Currently only basic editing is supported. Link and attachment management is not yet supported.
+4. Create and edit Markdown or [HTML documents](#html-documents).
 
 5. Sync the files to TIM using
 
@@ -47,8 +45,28 @@ To get started:
 
    This will upload the files to TIM.
 
-   **Note:** Folders and Markdown files that start with a dot `.` or an underscore `_` are not uploaded.
+   **Note:** Folders and documents that start with a dot `.` or an underscore `_` are not uploaded.
    These files and folders are reserved for future templating and attachment management features.
+
+## HTML documents
+
+Use `.html` or `.htm` for HTML documents. To add optional YAML front matter, put a comment at the
+start of the file with `<!--` and `-->` on separate lines. You can use its values in the document.
+
+```html
+<!--
+uid: intro
+title: Introduction
+foo: 1
+-->
+
+<p>Foo: {{foo}}.</p>
+```
+
+If `page.md` and `page.html` are in the same folder, give one a distinct `tim_path` in its front matter.
+
+Relative URLs in HTML are left unchanged. Use `{{url_for "intro"}}` to link to a document by UID
+and `{{file "_notes.txt"}}` to include a local attachment.
 
 ## Command description
 

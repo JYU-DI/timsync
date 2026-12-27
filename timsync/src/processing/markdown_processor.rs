@@ -48,7 +48,7 @@ pub struct DocumentSettings {
     pub external: Option<bool>,
 }
 
-/// Processor for markdown files.
+/// Processor for Markdown and HTML files.
 /// The processor generates a TIM document for each project file added to the processor.
 /// The contents of the file are passed to the templating engine and the result is stored in the TIM document.
 pub struct MarkdownProcessor<'a> {
@@ -62,7 +62,7 @@ pub struct MarkdownProcessor<'a> {
     /// Sync target to which the documents are being synced.
     pub(in crate::processing) sync_target: String,
 
-    /// Handlebars renderer to render the Markdown files.
+    /// Handlebars renderer for document templates.
     renderer: Handlebars<'a>,
 
     /// Reference to the shared global context of the project.
@@ -337,6 +337,17 @@ impl<'a> FileProcessorAPI for MarkdownProcessor<'a> {
         let title: Rc<str> = Rc::from(title);
         let path: Rc<str> = Rc::from(path);
 
+        // Replacing an entry here would hide a duplicate from the sync pipeline's
+        // path conflict check, for example when both page.md and page.html exist.
+        if let Some(existing) = self.files.get(&path) {
+            anyhow::bail!(
+                "Multiple documents found for the same TIM path '{}': {} and {}",
+                path,
+                existing.proj_file.path().display(),
+                file.path().display()
+            );
+        }
+
         self.files.insert(
             path.clone(),
             TIMDocInfo {
@@ -399,12 +410,7 @@ impl<'a> FileProcessorInternalAPI for MarkdownProcessor<'a> {
         let res = self
             .renderer
             .render_template_with_context_return_new_context(&contents, &ctx)
-            .with_context(|| {
-                format!(
-                    "Could not render markdown document: {}",
-                    proj_file_path.display()
-                )
-            })?;
+            .with_context(|| format!("Could not render document: {}", proj_file_path.display()))?;
 
         // TODO: Make a general context extension for this
         let mut upload_files_map = res
@@ -418,8 +424,7 @@ impl<'a> FileProcessorInternalAPI for MarkdownProcessor<'a> {
 
         let mut contents = res.rendered;
 
-        // TODO: Remove when other types are supported
-        #[allow(irrefutable_let_patterns)]
+        // HTML uses explicit url_for and file helpers and skips Markdown parsing.
         if let ProjectFile::Markdown(_) = &info.proj_file {
             // For markdown files, we resolve relative URLs whenever possible.
             // While resolving, we may find additional files to upload
